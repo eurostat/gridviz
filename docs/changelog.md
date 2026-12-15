@@ -4,6 +4,7 @@
 
 ### Next version
 
+-   Fix: _PillarStyle_ caps heights at half the camera height and skips invalid geometry, preventing the perspective singularity and extreme shadows from sending non-finite or enormous drawing coordinates to Canvas. Ordinary pillars below the cap are unchanged.
 -   New, opt-in: maps can redraw during gestures (`redrawDuringMovement`), glide after a touch flick (`touchInertia`, respecting reduced motion), and support keyboard panning and zooming (`keyboardNavigation`). Zoom buttons can use reversible steps with `reciprocalZoom`; their existing steps remain the default. The buttons can also be reached and activated by keyboard.
 -   New: `onGridLoad` and `getGridLoading()` expose grid metadata, tile and CSV request lifecycles to a host, without adding an indicator. Dataset extensions can use `beginGridLoad()` to participate. See [grid loading events](reference.md#grid-loading-events).
 -   The ships demo starts with a compact panel on mobile and opts into these interaction improvements.
