@@ -648,7 +648,7 @@ Class: `gridviz.TextStyle`. Options: `text`, `color`, `fontSize`, `fontFamily`, 
 This style shows the grid cells as text labels. The text, its color and font size can be set according to some cell values.
 
 -   See [this basic example](https://eurostat.github.io/gridviz/examples/styles/text_elevation.html) ([code](https://github.com/eurostat/gridviz/blob/master/examples/styles/text_elevation.html)).
--   See the [Christmas map demo](https://eurostat.github.io/gridviz/examples/demos/christmas.html) ([code](https://github.com/eurostat/gridviz/blob/master/examples/demos/christmas.html)), which uses emojis for population and land cover.
+-   See the [Christmas map demo](https://eurostat.github.io/gridviz/examples/demos/christmas.html) ([code](https://github.com/eurostat/gridviz/blob/master/examples/demos/christmas.html)), which uses emojis for population and land cover, with the original notebook's festive legend.
 -   See [this example](https://eurostat.github.io/gridviz/examples/styles/text.html) ([code](https://github.com/eurostat/gridviz/blob/master/examples/styles/text.html)).
 
 ### Image style

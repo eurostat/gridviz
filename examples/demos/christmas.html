@@ -146,19 +146,26 @@
             }
 
             #legend-lights {
-                height: 12px;
+                height: 33px;
                 margin: 4px 0;
-                background: repeating-linear-gradient(
-                    90deg,
-                    #f5624d 0 8px,
-                    transparent 8px 14px,
-                    #f5d547 14px 22px,
-                    transparent 22px 28px,
-                    #9de0a7 28px 36px,
-                    transparent 36px 42px
-                );
-                background-size: 84px 12px;
-                animation: lights 1s linear infinite;
+                overflow: hidden;
+            }
+
+            #legend-lights img {
+                display: block;
+                max-width: none;
+                animation: lights 1s infinite steps(2);
+            }
+
+            #legend-santa {
+                position: absolute;
+                z-index: 5;
+                top: -10px;
+                right: -13px;
+                width: 50px;
+                height: 55px;
+                background: url('https://static.observableusercontent.com/files/86b901041b71dc78133fa9330a02ef72678ebd9c8af6226e6b808535563d3ab4af7c663a27fdb9800e9b68f3d1d9ca70923da36675b1ac9ba9687891ac2d1339')
+                    no-repeat transparent;
             }
 
             #legend-items > div {
@@ -172,8 +179,11 @@
             }
 
             @keyframes lights {
+                from {
+                    transform: translateY(0);
+                }
                 to {
-                    background-position-x: 84px;
+                    transform: translateY(-138px);
                 }
             }
 
@@ -467,11 +477,19 @@
 
                 const legend = document.createElement('div')
                 legend.id = 'christmas-legend'
+                const santa = document.createElement('div')
+                santa.id = 'legend-santa'
                 const title = document.createElement('div')
                 title.id = 'legend-title'
                 title.textContent = 'Land cover type'
                 const lights = document.createElement('div')
                 lights.id = 'legend-lights'
+                lights.setAttribute('aria-hidden', 'true')
+                const lightSprite = document.createElement('img')
+                lightSprite.alt = ''
+                lightSprite.referrerPolicy = 'no-referrer'
+                lightSprite.src = 'https://i.imgur.com/BdGY6tH.png'
+                lights.append(lightSprite)
                 const rows = document.createElement('div')
                 rows.id = 'legend-items'
                 for (const item of items || allLegendItems) {
@@ -484,7 +502,7 @@
                     row.append(emoji, label)
                     rows.append(row)
                 }
-                legend.append(title, lights, rows)
+                legend.append(santa, title, lights, rows)
                 document.getElementById('map').append(legend)
             }
 
