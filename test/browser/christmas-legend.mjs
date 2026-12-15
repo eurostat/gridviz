@@ -47,6 +47,22 @@ try {
     await page.waitForFunction(() => document.querySelectorAll('#legend-items > div').length > 0, null, {
         timeout: 60000,
     })
+    const textSizes = await page.evaluate(() =>
+        [
+            '#panel p',
+            '#panel label',
+            '#font',
+            '#font-status',
+            '.source',
+            '#legend-title',
+            '#legend-items',
+            '#gridviz-tooltip',
+        ].map((selector) => ({
+            selector,
+            size: parseFloat(getComputedStyle(document.querySelector(selector)).fontSize),
+        }))
+    )
+    for (const { selector, size } of textSizes) assert.ok(size >= 16, `${selector} is at least 16px`)
     await page.waitForFunction(
         () => {
             const tile = backgroundLayer.get(6, 8, 7)
@@ -228,10 +244,14 @@ try {
             )
             const ctx = document.createElement('canvas').getContext('2d')
             ctx.font = `20px "${family}"`
+            const rows = document.getElementById('legend-items')
             return {
                 families: selectors.map((selector) => getComputedStyle(document.querySelector(selector)).fontFamily),
                 faceCount: faces.length,
                 labelStyle: labelLayer.style({ rs: 1e10, r1: 1e10 }, map.getZoom()),
+                legendSize: parseFloat(getComputedStyle(rows).fontSize),
+                legendWidth: rows.clientWidth,
+                legendScrollWidth: rows.scrollWidth,
                 width: ctx.measureText('Gridviz Christmas').width,
             }
         }, font)
@@ -241,6 +261,8 @@ try {
             `${font} applies to the whole page`
         )
         assert.ok(result.labelStyle.includes(font), `${font} applies to map labels`)
+        assert.ok(result.legendSize >= 18, `${font} legend text is legible`)
+        assert.ok(result.legendScrollWidth <= result.legendWidth, `${font} legend text fits horizontally`)
         widths.push(result.width)
     }
     assert.ok(new Set(widths).size > 1, 'font choices produce different canvas text')
@@ -314,6 +336,86 @@ try {
         (await page.locator('#panel h1').evaluate((element) => getComputedStyle(element).fontFamily)).includes('Inter')
     )
     await page.evaluate(() => window.restoreFontLoad())
+    await page.setViewportSize({ width: 375, height: 667 })
+    await page.waitForFunction(
+        () => {
+            const rows = document.getElementById('legend-items')
+            return rows && rows.scrollHeight > rows.clientHeight
+        },
+        null,
+        { timeout: 60000 }
+    )
+    const mobileLayout = await page.evaluate(() => {
+        const panel = document.getElementById('panel').getBoundingClientRect()
+        const legend = document.getElementById('christmas-legend').getBoundingClientRect()
+        const rows = document.getElementById('legend-items')
+        return {
+            panelBottom: panel.bottom,
+            legendTop: legend.top,
+            legendBottom: legend.bottom,
+            fontSize: parseFloat(getComputedStyle(rows).fontSize),
+            width: rows.clientWidth,
+            scrollWidth: rows.scrollWidth,
+        }
+    })
+    assert.ok(mobileLayout.panelBottom <= mobileLayout.legendTop, 'mobile panel does not cover the legend')
+    assert.ok(mobileLayout.legendTop >= 0 && mobileLayout.legendBottom <= 667, 'mobile legend fits on screen')
+    assert.ok(mobileLayout.fontSize >= 18, 'mobile legend remains legible')
+    assert.ok(mobileLayout.scrollWidth <= mobileLayout.width, 'mobile legend text fits horizontally')
+    for (const font of fonts) {
+        await fontSelect.selectOption({ label: font })
+        await page.waitForFunction(
+            (family) => document.documentElement.style.fontFamily.split(',')[0].replace(/["']/g, '') === family,
+            font
+        )
+        await page.waitForFunction(
+            () => {
+                const element = document.getElementById('legend-items')
+                return (
+                    element &&
+                    parseFloat(getComputedStyle(element).fontSize) >= 18 &&
+                    element.clientWidth > 0 &&
+                    element.scrollWidth <= element.clientWidth
+                )
+            },
+            null,
+            { timeout: 60000 }
+        )
+    }
+    const rows = page.getByRole('region', { name: 'Land cover categories' })
+    await rows.focus()
+    await rows.press('End')
+    await page.waitForFunction(() => document.getElementById('legend-items').scrollTop > 0)
+    const redrawState = await page.evaluate(() => {
+        const rows = document.getElementById('legend-items')
+        const scrollTop = rows.scrollTop
+        map.redrawNow()
+        const updated = document.getElementById('legend-items')
+        return { before: scrollTop, after: updated.scrollTop, focused: document.activeElement === updated }
+    })
+    assert.equal(redrawState.after, redrawState.before, 'legend keeps its scroll position on redraw')
+    assert.equal(redrawState.focused, true, 'legend keeps keyboard focus on redraw')
+    const changedState = await page.evaluate(() => {
+        const legend = document.getElementById('christmas-legend')
+        const rows = document.getElementById('legend-items')
+        rows.scrollTop = 20
+        const scrollTop = rows.scrollTop
+        drawLegend(JSON.parse(legend.dataset.items).slice(0, -1))
+        const updated = document.getElementById('legend-items')
+        return { before: scrollTop, after: updated.scrollTop, focused: document.activeElement === updated }
+    })
+    assert.ok(changedState.before > 0)
+    assert.equal(changedState.after, changedState.before, 'legend keeps its scroll position when categories change')
+    assert.equal(changedState.focused, true, 'legend keeps keyboard focus when categories change')
+    await page.getByLabel('Legend', { exact: true }).uncheck()
+    await page.waitForFunction(() => !document.body.classList.contains('has-christmas-legend'))
+    assert.ok(
+        (await page.locator('#panel').evaluate((element) => parseFloat(getComputedStyle(element).maxHeight))) >
+            mobileLayout.panelBottom,
+        'mobile panel expands when the legend is hidden'
+    )
+    await page.getByLabel('Legend', { exact: true }).check()
+    await page.setViewportSize({ width: 1280, height: 900 })
     await page.evaluate(() => {
         map.setZoom(10)
         map.redraw()

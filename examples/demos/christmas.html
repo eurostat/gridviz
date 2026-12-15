@@ -68,7 +68,7 @@
 
             #panel p {
                 margin: 6px 0 12px;
-                font-size: 15px;
+                font-size: 16px;
             }
 
             #panel fieldset {
@@ -86,7 +86,7 @@
 
             #panel label {
                 margin-right: 10px;
-                font-size: 15px;
+                font-size: 16px;
             }
 
             #panel .option {
@@ -107,7 +107,7 @@
             #font-status {
                 display: block;
                 color: #a22;
-                font-size: 13px;
+                font-size: 16px;
             }
 
             .range-heading {
@@ -124,7 +124,7 @@
             .source {
                 margin-top: 12px;
                 color: #4b625b;
-                font-size: 12px;
+                font-size: 16px;
             }
 
             a {
@@ -136,23 +136,28 @@
                 z-index: 2;
                 right: 16px;
                 bottom: 16px;
-                max-width: min(320px, calc(100vw - 32px));
+                display: flex;
+                flex-direction: column;
+                max-width: min(350px, calc(100vw - 32px));
+                max-height: min(70vh, calc(100vh - 32px));
                 padding: 8px 12px;
                 border: 1px solid white;
                 border-radius: 8px;
                 background: #0f8a5f;
                 box-shadow: 0 2px 8px #18394a55;
                 color: white;
-                font-size: 13px;
+                font-size: 18px;
                 line-height: 1.35;
             }
 
             #legend-title {
-                font-size: 15px;
+                flex-shrink: 0;
+                font-size: 19px;
                 font-weight: bold;
             }
 
             #legend-lights {
+                flex: 0 0 33px;
                 height: 33px;
                 margin: 4px 0;
                 overflow: hidden;
@@ -175,10 +180,17 @@
                     no-repeat transparent;
             }
 
+            #legend-items {
+                min-height: 0;
+                overflow-y: auto;
+                overscroll-behavior: contain;
+            }
+
             #legend-items > div {
                 display: grid;
-                grid-template-columns: 28px 1fr;
+                grid-template-columns: 28px minmax(0, 1fr);
                 gap: 4px;
+                overflow-wrap: anywhere;
             }
 
             .legend-emoji {
@@ -253,15 +265,15 @@
                     font-size: 21px;
                 }
 
+                body.has-christmas-legend #panel {
+                    max-height: calc(60vh - 24px);
+                }
+
                 #christmas-legend {
                     right: 8px;
                     bottom: 8px;
                     max-width: calc(100vw - 16px);
-                    font-size: 11px;
-                }
-
-                #legend-title {
-                    font-size: 13px;
+                    max-height: 40vh;
                 }
             }
         </style>
@@ -502,11 +514,23 @@
 
             function drawLegend(items) {
                 const current = document.getElementById('christmas-legend')
+                const visible = document.getElementById('showLegend').checked && getLayerSelection() === 'landCover'
+                document.body.classList.toggle('has-christmas-legend', visible)
+                if (!visible) {
+                    if (current) current.remove()
+                    return
+                }
+                const legendItems = items || allLegendItems
+                const key = JSON.stringify(legendItems)
+                if (current && current.dataset.items === key) return
+                const previousRows = current && current.querySelector('#legend-items')
+                const scrollTop = previousRows ? previousRows.scrollTop : 0
+                const focused = previousRows === document.activeElement
                 if (current) current.remove()
-                if (!document.getElementById('showLegend').checked || getLayerSelection() !== 'landCover') return
 
                 const legend = document.createElement('div')
                 legend.id = 'christmas-legend'
+                legend.dataset.items = key
                 const santa = document.createElement('div')
                 santa.id = 'legend-santa'
                 const title = document.createElement('div')
@@ -522,7 +546,10 @@
                 lights.append(lightSprite)
                 const rows = document.createElement('div')
                 rows.id = 'legend-items'
-                for (const item of items || allLegendItems) {
+                rows.tabIndex = 0
+                rows.setAttribute('role', 'region')
+                rows.setAttribute('aria-label', 'Land cover categories')
+                for (const item of legendItems) {
                     const row = document.createElement('div')
                     const emoji = document.createElement('span')
                     emoji.className = 'legend-emoji'
@@ -534,6 +561,8 @@
                 }
                 legend.append(santa, title, lights, rows)
                 document.getElementById('map').append(legend)
+                rows.scrollTop = scrollTop
+                if (focused) rows.focus({ preventScroll: true })
             }
 
             const populationImageStyle = new gridviz.ImageStyle({
