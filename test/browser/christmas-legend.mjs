@@ -47,6 +47,38 @@ try {
     await page.waitForFunction(() => document.querySelectorAll('#legend-items > div').length > 0, null, {
         timeout: 60000,
     })
+    await page.waitForFunction(
+        () =>
+            Object.values(backgroundLayer.cache).some((columns) =>
+                Object.values(columns).some((tiles) =>
+                    Object.values(tiles).some((tile) => tile instanceof HTMLImageElement && tile.naturalWidth > 0)
+                )
+            ),
+        null,
+        { timeout: 60000 }
+    )
+    const seaPoint = await page.evaluate(() => ({
+        x: Math.round(map.geoCanvas.geoToPixX(4038000)),
+        y: Math.round(map.geoCanvas.geoToPixY(2154000)),
+    }))
+    const seaPixel = async () => {
+        const screenshot = await page.screenshot({ clip: { ...seaPoint, width: 1, height: 1 } })
+        return page.evaluate(async (data) => {
+            const image = new Image()
+            image.src = `data:image/png;base64,${data}`
+            await image.decode()
+            const canvas = document.createElement('canvas')
+            canvas.width = canvas.height = 1
+            const context = canvas.getContext('2d')
+            context.drawImage(image, 0, 0)
+            return [...context.getImageData(0, 0, 1, 1).data]
+        }, screenshot.toString('base64'))
+    }
+    assert.deepEqual(await seaPixel(), [255, 255, 255, 255], 'sea is white with the background map')
+    await page.getByLabel('Background map', { exact: true }).uncheck()
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+    assert.deepEqual(await seaPixel(), [255, 255, 255, 255], 'sea is white without the background map')
+    await page.getByLabel('Background map', { exact: true }).check()
     const findCell = async (category) =>
         page
             .waitForFunction(
