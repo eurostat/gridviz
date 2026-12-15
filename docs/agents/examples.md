@@ -5,3 +5,4 @@
 - `examples/view.html` keeps the code panel's on/off state in `localStorage`, so a script reusing a browser context and clicking `#toggle` once per page gets the opposite state on every other page.
 - `ships.html` views are entries in its `viewSections` table (styles, detail, key, tooltip). Its data lives elsewhere: see [datasets.md](datasets.md).
 - The Christmas legend's original Imgur light sprite requires `referrerPolicy="no-referrer"`: Imgur rejects the localhost referrer.
+- The integrated browser screenshot does not capture Chrome's native select popup; temporarily setting the font select's `size` allows visual inspection of its option fonts.

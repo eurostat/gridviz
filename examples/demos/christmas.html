@@ -475,6 +475,19 @@
             const fontSelect = document.getElementById('font')
             let fontFamily = fontSelect.value
             let fontRequest = 0
+            for (const option of fontSelect.options) {
+                const family = option.value
+                option.style.fontFamily = `"${family}", Georgia, serif`
+                document.fonts
+                    .load(`16px "${family}"`, family)
+                    .then((faces) => {
+                        if (faces.length === 0) throw new Error(`Font not available: ${family}`)
+                    })
+                    .catch((error) => {
+                        document.getElementById('font-status').textContent = 'Some font previews could not be loaded.'
+                        console.error(`Failed to load font preview for ${family}:`, error)
+                    })
+            }
             const sizeScale = d3.scalePow().exponent(0.3)
             // Rasterize each emoji once; drawing text for every population cell is costly.
             const populationEmojiImages = new Map()

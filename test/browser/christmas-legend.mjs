@@ -30,6 +30,20 @@ try {
         timeout: 60000,
     })
     await page.waitForFunction(() => document.documentElement.style.fontFamily.includes('Mountains of Christmas'))
+    await page.evaluate(() => document.fonts.ready)
+    const previews = await page.locator('#font option').evaluateAll((options) =>
+        options.map((option) => ({
+            name: option.value,
+            family: getComputedStyle(option).fontFamily,
+            loaded: [...document.fonts].some(
+                (face) => face.family.replace(/["']/g, '') === option.value && face.status === 'loaded'
+            ),
+        }))
+    )
+    for (const preview of previews) {
+        assert.ok(preview.family.includes(preview.name), `${preview.name} option uses its own font`)
+        assert.ok(preview.loaded, `${preview.name} preview is loaded before selection`)
+    }
     await page.waitForFunction(() => document.querySelectorAll('#legend-items > div').length > 0, null, {
         timeout: 60000,
     })
