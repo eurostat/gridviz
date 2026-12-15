@@ -581,10 +581,9 @@
                 cellInfoHTML: (cell) => (cell.clc == 7 ? 'Santa Claus!!' : clcLabels[cell.clc]),
             })
             const backgroundLayer = new gridviz.BackgroundLayer({
-                url: 'https://raw.githubusercontent.com/jgaffuri/mbxyz/main/pub/elevation_shading/',
-                resolutions: Array.from({ length: 9 }, (_, i) => 28.00132289714475 * Math.pow(2, 10 - i)),
+                url: 'https://ec.europa.eu/eurostat/cache/GISCO/mbkg/elevation/',
+                resolutions: [114688, 57344, 28672, 14336, 7168, 3584, 1792, 896, 448, 224, 112, 56, 28],
                 origin: [0, 6000000],
-                filterColor: () => '#ffffff55',
             })
             function createLabelLayer() {
                 return new gridviz.LabelLayer({

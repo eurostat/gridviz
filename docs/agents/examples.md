@@ -5,5 +5,5 @@
 - `examples/view.html` keeps the code panel's on/off state in `localStorage`, so a script reusing a browser context and clicking `#toggle` once per page gets the opposite state on every other page.
 - `ships.html` views are entries in its `viewSections` table (styles, detail, key, tooltip). Its data lives elsewhere: see [datasets.md](datasets.md).
 - The Christmas legend's original Imgur light sprite requires `referrerPolicy="no-referrer"`: Imgur rejects the localhost referrer.
-- The Christmas background layer's filter covers the whole canvas, including the sea; its tint affects the map background colour.
+- The Christmas demo uses the atlas's GISCO elevation tiles and EPSG:3035 resolutions; the server's z13+ tiles return 404, so it caps at z12.
 - The integrated browser screenshot does not capture Chrome's native select popup; temporarily setting the font select's `size` allows visual inspection of its option fonts.

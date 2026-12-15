@@ -48,12 +48,14 @@ try {
         timeout: 60000,
     })
     await page.waitForFunction(
-        () =>
-            Object.values(backgroundLayer.cache).some((columns) =>
-                Object.values(columns).some((tiles) =>
-                    Object.values(tiles).some((tile) => tile instanceof HTMLImageElement && tile.naturalWidth > 0)
-                )
-            ),
+        () => {
+            const tile = backgroundLayer.get(6, 8, 7)
+            return (
+                tile instanceof HTMLImageElement &&
+                tile.naturalWidth === 256 &&
+                tile.currentSrc === 'https://ec.europa.eu/eurostat/cache/GISCO/mbkg/elevation/6/8/7.png'
+            )
+        },
         null,
         { timeout: 60000 }
     )
@@ -312,6 +314,22 @@ try {
         (await page.locator('#panel h1').evaluate((element) => getComputedStyle(element).fontFamily)).includes('Inter')
     )
     await page.evaluate(() => window.restoreFontLoad())
+    await page.evaluate(() => {
+        map.setZoom(10)
+        map.redraw()
+    })
+    await page.waitForFunction(
+        () => {
+            const tile = backgroundLayer.get(12, 558, 488)
+            return (
+                tile instanceof HTMLImageElement &&
+                tile.naturalWidth === 256 &&
+                tile.currentSrc === 'https://ec.europa.eu/eurostat/cache/GISCO/mbkg/elevation/12/558/488.png'
+            )
+        },
+        null,
+        { timeout: 60000 }
+    )
     console.log('Christmas legend, placenames and fonts passed')
 } finally {
     if (browser) await browser.close()
