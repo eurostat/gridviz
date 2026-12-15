@@ -5,8 +5,10 @@
 ![license](https://img.shields.io/badge/license-EUPL-success)
 [![Mentioned in Awesome Official Statistics ](https://awesome.re/mentioned-badge.svg)](http://www.awesomeofficialstatistics.org)
 
-<p align="center" style="height: 350px;">
-    <img src="docs/img/gif/gridviz-annotated.gif" width="640" alt="Gridviz styles and features: backgrounds, boundaries, labels, tooltips, smoothing, multi-resolution zoom, hillshading, interpolation">
+<p align="center" style="height: 360px;">
+    <a href="https://eurostat.github.io/gridviz/examples/demos/ships.html">
+        <img src="docs/img/gif/gridviz-hero.gif" width="640" alt="Compare European ship activity in 2017 and 2023, inspect a 20 km grid cell, and zoom in">
+    </a>
 </p>
 
 [Gridviz](https://github.com/eurostat/gridviz/) is a JavaScript library for visualizing gridded data (or any tabular dataset with x/y coordinates for that matter) in the browser using a large variety of [cartographic styles and techniques](https://github.com/eurostat/gridviz/blob/master/docs/gallery.md). Unlike traditional raster-based web mapping tools, Gridviz renders everything client-side, on the fly.
