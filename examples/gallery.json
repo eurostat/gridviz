@@ -761,6 +761,12 @@
         "description": "Modelled abundance of eight bird species per 2 km square, in the breeding season and in winter."
     },
     {
+        "path": "demos/christmas.html",
+        "category": "Demos",
+        "title": "Gridviz Christmas map",
+        "description": "A festive map of European population and land cover, drawn with Christmas emojis."
+    },
+    {
         "path": "demos/ships.html",
         "category": "Demos",
         "title": "Ships of Europe",
