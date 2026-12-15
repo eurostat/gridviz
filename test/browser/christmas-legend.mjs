@@ -63,6 +63,16 @@ try {
         }))
     )
     for (const { selector, size } of textSizes) assert.ok(size >= 16, `${selector} is at least 16px`)
+    const sources = page.locator('.source')
+    assert.equal(await sources.evaluate((element) => getComputedStyle(element).fontStyle), 'italic')
+    assert.equal(
+        await sources.getByRole('link', { name: 'Copernicus land cover' }).getAttribute('href'),
+        'https://land.copernicus.eu/en/products/corine-land-cover'
+    )
+    assert.equal(
+        await sources.getByRole('link', { name: 'Euronym placenames' }).getAttribute('href'),
+        'https://github.com/eurostat/euronym'
+    )
     await page.waitForFunction(
         () => {
             const tile = backgroundLayer.get(6, 8, 7)
