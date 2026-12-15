@@ -292,7 +292,7 @@
                 <input id="pixels" type="range" min="2" max="20" step="1" value="10" />
             </fieldset>
 
-            <fieldset>
+            <fieldset id="population-exponent" hidden>
                 <label class="range-heading" for="exponent">
                     <span>Size exponent (population)</span>
                     <span class="range-value" id="exponentValue">0.30</span>
@@ -605,6 +605,7 @@
             function updateMap() {
                 const layerSelection = getLayerSelection()
                 const minPixelsPerCell = +document.getElementById('pixels').value
+                document.getElementById('population-exponent').hidden = layerSelection !== 'population'
                 populationGridLayer.styles = [populationImageStyle]
                 populationGridLayer.minPixelsPerCell = minPixelsPerCell
                 populationGridLayer.visible = () => layerSelection === 'population'
