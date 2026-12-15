@@ -47,6 +47,44 @@ try {
     await page.waitForFunction(() => document.querySelectorAll('#legend-items > div').length > 0, null, {
         timeout: 60000,
     })
+    const findCell = async (category) =>
+        page
+            .waitForFunction(
+                (category) => {
+                    const dataset = landCoverGridLayer.getDataset(map.getZoom())
+                    const canvas = map.geoCanvas.canvas
+                    const rect = canvas.getBoundingClientRect()
+                    const resolution = dataset.getResolution()
+                    for (const cell of dataset.getViewCache()) {
+                        if (+cell.clc !== category) continue
+                        const x =
+                            rect.left + map.geoCanvas.geoToPixX(+cell.x + resolution / 2) - map.tooltip.xMouseOffset
+                        const y =
+                            rect.top + map.geoCanvas.geoToPixY(+cell.y + resolution / 2) - map.tooltip.yMouseOffset
+                        if (document.elementFromPoint(x, y) === canvas) return { x, y }
+                    }
+                },
+                category,
+                { timeout: 60000 }
+            )
+            .then((handle) => handle.jsonValue())
+    const longCell = await findCell(21)
+    await page.mouse.move(longCell.x, longCell.y)
+    await page.waitForFunction(() =>
+        document.querySelector('#gridviz-tooltip').textContent.includes('Land principally occupied by agriculture')
+    )
+    const tooltip = await page.locator('#gridviz-tooltip').evaluate((element) => ({
+        width: element.clientWidth,
+        height: element.clientHeight,
+        scrollWidth: element.scrollWidth,
+        scrollHeight: element.scrollHeight,
+    }))
+    assert.ok(tooltip.height > 32, 'long tooltip grows to fit wrapped text')
+    assert.ok(tooltip.scrollWidth <= tooltip.width && tooltip.scrollHeight <= tooltip.height, 'tooltip text fits')
+    const shortCell = await findCell(24)
+    await page.mouse.move(shortCell.x, shortCell.y)
+    await page.waitForFunction(() => document.querySelector('#gridviz-tooltip').textContent === 'Coniferous forest')
+    assert.equal(await page.locator('#gridviz-tooltip').evaluate((element) => element.offsetHeight), 32)
     const legend = page.locator('#christmas-legend')
     const lights = page.locator('#legend-lights')
     await lights.waitFor({ state: 'visible' })
