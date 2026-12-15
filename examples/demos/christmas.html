@@ -314,7 +314,8 @@
                     <span>Min pixels per cell</span>
                     <span class="range-value" id="pixelsValue">10</span>
                 </label>
-                <input id="pixels" type="range" min="2" max="20" step="1" value="10" />
+                <input id="pixels" type="range" min="2" max="20" step="1" value="10" aria-describedby="pixels-hint" />
+                <p id="pixels-hint" hidden></p>
             </fieldset>
 
             <fieldset id="population-exponent" hidden>
@@ -500,6 +501,7 @@
             const fontSelect = document.getElementById('font')
             let fontFamily = fontSelect.value
             let fontRequest = 0
+            const pixelValues = { landCover: 10, population: 10 }
             for (const option of fontSelect.options) {
                 const family = option.value
                 option.style.fontFamily = `"${family}", Georgia, serif`
@@ -594,6 +596,7 @@
                 },
                 size: (cell) => sizeScale(cell['2018']),
                 viewScale: (cells, resolution, z) => {
+                    if (configurePixelsControl()) map.redraw()
                     const extent = d3.extent(cells, (cell) => +cell['2018'])
                     sizeScale.domain(extent).range([5 * z, 1.1 * resolution])
                     drawLegend()
@@ -643,15 +646,50 @@
                 return document.querySelector('input[name="layer"]:checked').value
             }
 
+            function configurePixelsControl() {
+                const layerSelection = getLayerSelection()
+                const slider = document.getElementById('pixels')
+                const hint = document.getElementById('pixels-hint')
+                let min = 2
+                let max = 20
+                let disabled = false
+                let message = ''
+                if (layerSelection === 'population') {
+                    const zoom = map.getZoom()
+                    const finest = populationDataset.getDataset(zoom, 2)
+                    const index = populationDataset.datasets.indexOf(finest)
+                    const resolution = populationDataset.resolutions[index]
+                    min = Math.max(2, Math.floor(resolution / zoom))
+                    max = Math.max(
+                        min,
+                        Math.min(Math.floor(resolutions[resolutions.length - 1] / zoom), Math.max(20, min * 5))
+                    )
+                    disabled = index === resolutions.length - 1
+                    if (disabled) message = 'Only one population resolution is available at this view.'
+                    else if (finest !== populationDataset.getRequestedDataset(zoom, 2))
+                        message = 'Fine population detail is limited to keep the map responsive.'
+                }
+                slider.min = 0
+                slider.max = max
+                slider.min = min
+                slider.disabled = disabled
+                slider.value = pixelValues[layerSelection]
+                document.getElementById('pixelsValue').textContent = slider.value
+                hint.hidden = !message
+                if (hint.textContent !== message) hint.textContent = message
+                const layer = layerSelection === 'population' ? populationGridLayer : landCoverGridLayer
+                const changed = layer.minPixelsPerCell !== +slider.value
+                layer.minPixelsPerCell = +slider.value
+                return changed
+            }
+
             function updateMap() {
                 const layerSelection = getLayerSelection()
-                const minPixelsPerCell = +document.getElementById('pixels').value
+                configurePixelsControl()
                 document.getElementById('population-exponent').hidden = layerSelection !== 'population'
                 populationGridLayer.styles = [populationImageStyle]
-                populationGridLayer.minPixelsPerCell = minPixelsPerCell
                 populationGridLayer.visible = () => layerSelection === 'population'
                 landCoverGridLayer.styles = [landCoverTextStyle]
-                landCoverGridLayer.minPixelsPerCell = minPixelsPerCell
                 landCoverGridLayer.visible = () => layerSelection === 'landCover'
                 labelLayer.visible = () => document.getElementById('placenames').checked
                 backgroundLayer.visible = () => document.getElementById('showBackground').checked
@@ -687,7 +725,7 @@
 
             document.getElementById('panel').addEventListener('input', (event) => {
                 if (event.target.id === 'pixels') {
-                    document.getElementById('pixelsValue').textContent = event.target.value
+                    pixelValues[getLayerSelection()] = +event.target.value
                 }
                 if (event.target.id === 'exponent') {
                     const value = +event.target.value
@@ -702,6 +740,15 @@
             })
             document.getElementById('panel').addEventListener('change', updateMap)
 
+            map.onGridLoad = ({ phase, request }) => {
+                if (
+                    phase === 'end' &&
+                    request.kind === 'info' &&
+                    populationDataset.datasets.includes(request.dataset)
+                ) {
+                    if (getLayerSelection() === 'population') map.redraw()
+                }
+            }
             updateMap()
             applyFont(fontFamily)
 

@@ -174,12 +174,61 @@ try {
     assert.equal(await exponent.isVisible(), false, 'population exponent is hidden for land cover')
     await page.getByLabel('Population', { exact: true }).check()
     assert.equal(await exponent.isVisible(), true, 'population exponent is visible for population')
+    await page.waitForFunction(
+        () =>
+            populationDataset.datasets.every((dataset) => dataset.infoLoadingStatus === 'loaded') &&
+            populationGridLayer.getDataset(map.getZoom()).getViewCache().length > 0,
+        null,
+        { timeout: 60000 }
+    )
+    const populationPixels = page.locator('#pixels')
+    const finestPopulation = await page.evaluate(() => {
+        const dataset = populationGridLayer.getDataset(map.getZoom())
+        const slider = document.getElementById('pixels')
+        return {
+            resolution: dataset.getResolution(),
+            zoom: map.getZoom(),
+            min: +slider.min,
+            max: +slider.max,
+            value: +slider.value,
+            limit: populationDataset.maxCells,
+        }
+    })
+    assert.equal(finestPopulation.limit, 50000, 'population retains the responsiveness limit')
+    assert.equal(finestPopulation.min, Math.max(2, Math.floor(finestPopulation.resolution / finestPopulation.zoom)))
+    assert.equal(finestPopulation.value, finestPopulation.min)
+    const coarserPixels = Math.floor(finestPopulation.resolution / finestPopulation.zoom) + 1
+    assert.ok(coarserPixels <= finestPopulation.max, 'the slider can reach another population resolution')
+    await populationPixels.fill(String(coarserPixels))
+    await page.waitForFunction(
+        (resolution) => {
+            const dataset = populationGridLayer.getDataset(map.getZoom())
+            return dataset.getResolution() > resolution && dataset.getViewCache().length > 0
+        },
+        finestPopulation.resolution,
+        { timeout: 60000 }
+    )
     await exponent.fill('0.6')
     assert.equal(await page.evaluate(() => sizeScale.exponent()), 0.6)
     await legend.waitFor({ state: 'detached' })
     await page.getByLabel('Land cover', { exact: true }).check()
+    assert.equal(await populationPixels.inputValue(), '10', 'land cover retains its slider value')
+    assert.equal(await populationPixels.getAttribute('min'), '2')
+    assert.equal(await populationPixels.getAttribute('max'), '20')
+    const landCoverResolution = await page.evaluate(() => landCoverGridLayer.getDataset(map.getZoom()).getResolution())
+    await populationPixels.fill('15')
+    await page.waitForFunction(
+        (resolution) => {
+            const dataset = landCoverGridLayer.getDataset(map.getZoom())
+            return dataset.getResolution() > resolution && dataset.getViewCache().length > 0
+        },
+        landCoverResolution,
+        { timeout: 60000 }
+    )
+    await populationPixels.fill('10')
     assert.equal(await exponent.isVisible(), false, 'population exponent is hidden after switching back')
     await page.getByLabel('Population', { exact: true }).check()
+    assert.equal(await populationPixels.inputValue(), String(coarserPixels), 'population retains its slider value')
     assert.equal(await exponent.inputValue(), '0.6', 'population exponent is retained between layers')
     assert.equal(await exponent.isVisible(), true)
     await page.getByLabel('Land cover', { exact: true }).check()
@@ -442,6 +491,54 @@ try {
     )
     await page.getByLabel('Legend', { exact: true }).check()
     await page.setViewportSize({ width: 1280, height: 900 })
+    await page.getByLabel('Population', { exact: true }).check()
+    await page.evaluate(() => {
+        map.setZoom(2000)
+        map.redrawNow()
+    })
+    await page.waitForFunction(
+        () => {
+            const slider = document.getElementById('pixels')
+            const finest = populationDataset.getDataset(map.getZoom(), 2)
+            const resolution = populationDataset.resolutions[populationDataset.datasets.indexOf(finest)]
+            return +slider.min === Math.max(2, Math.floor(resolution / map.getZoom()))
+        },
+        null,
+        { timeout: 60000 }
+    )
+    const zoomedRange = await page.evaluate(() => {
+        const finest = populationDataset.getDataset(map.getZoom(), 2)
+        const resolution = populationDataset.resolutions[populationDataset.datasets.indexOf(finest)]
+        return {
+            min: +document.getElementById('pixels').min,
+            max: +document.getElementById('pixels').max,
+            next: Math.floor(resolution / map.getZoom()) + 1,
+            resolution,
+        }
+    })
+    assert.ok(zoomedRange.next <= zoomedRange.max, 'the zoomed slider can select a coarser resolution')
+    await populationPixels.fill(String(zoomedRange.min))
+    await page.waitForFunction(
+        (resolution) => populationGridLayer.getDataset(map.getZoom()).getResolution() === resolution,
+        zoomedRange.resolution
+    )
+    await populationPixels.fill(String(zoomedRange.next))
+    await page.waitForFunction(
+        (resolution) => populationGridLayer.getDataset(map.getZoom()).getResolution() > resolution,
+        zoomedRange.resolution
+    )
+    await page.evaluate(() => {
+        populationDataset.maxCells = 1
+        map.redrawNow()
+    })
+    assert.equal(await populationPixels.isDisabled(), true, 'slider is disabled when only one resolution is safe')
+    assert.match(await page.locator('#pixels-hint').textContent(), /Only one population resolution/)
+    await page.evaluate(() => {
+        populationDataset.maxCells = 50000
+        map.redrawNow()
+    })
+    assert.equal(await populationPixels.isEnabled(), true, 'slider re-enables when more resolutions are safe')
+    await page.getByLabel('Land cover', { exact: true }).check()
     await page.evaluate(() => {
         map.setZoom(10)
         map.redraw()
@@ -458,7 +555,7 @@ try {
         null,
         { timeout: 60000 }
     )
-    console.log('Christmas legend, placenames and fonts passed')
+    console.log('Christmas legend, placenames, fonts and resolution controls passed')
 } finally {
     if (browser) await browser.close()
     await new Promise((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())))
