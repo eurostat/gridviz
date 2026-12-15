@@ -5,9 +5,9 @@
 ![license](https://img.shields.io/badge/license-EUPL-success)
 [![Mentioned in Awesome Official Statistics ](https://awesome.re/mentioned-badge.svg)](http://www.awesomeofficialstatistics.org)
 
-<p align="center" style="height: 360px;">
+<p align="center">
     <a href="https://eurostat.github.io/gridviz/examples/demos/ships.html">
-        <img src="docs/img/gif/gridviz-hero.gif" width="640" alt="Compare European ship activity in 2017 and 2023, inspect a 20 km grid cell, and zoom in">
+        <img src="docs/img/gif/gridviz-ships.gif" width="640" alt="Compare European ship activity in 2017 and 2023, inspect a 20 km grid cell, and zoom in">
     </a>
 </p>
 
