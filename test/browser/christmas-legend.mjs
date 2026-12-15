@@ -134,7 +134,7 @@ try {
     const shortCell = await findCell(24)
     await page.mouse.move(shortCell.x, shortCell.y)
     await page.waitForFunction(() => document.querySelector('#gridviz-tooltip').textContent === 'Coniferous forest')
-    assert.equal(await page.locator('#gridviz-tooltip').evaluate((element) => element.offsetHeight), 32)
+    assert.equal(await page.locator('#gridviz-tooltip').evaluate((element) => element.offsetHeight), 37)
     const legend = page.locator('#christmas-legend')
     const lights = page.locator('#legend-lights')
     await lights.waitFor({ state: 'visible' })
@@ -192,7 +192,9 @@ try {
         const ctx = map.geoCanvas.offscreenCtx
         const originalRoundRect = ctx.roundRect
         const originalStrokeText = ctx.strokeText
+        const originalFillText = ctx.fillText
         const rectangles = []
+        const fonts = []
         let halos = 0
         ctx.roundRect = function (...args) {
             rectangles.push({ args, color: this.fillStyle })
@@ -202,13 +204,18 @@ try {
             halos++
             return originalStrokeText.apply(this, args)
         }
+        ctx.fillText = function (...args) {
+            fonts.push(this.font)
+            return originalFillText.apply(this, args)
+        }
         try {
             labelLayer.draw(map.geoCanvas)
         } finally {
             ctx.roundRect = originalRoundRect
             ctx.strokeText = originalStrokeText
+            ctx.fillText = originalFillText
         }
-        return { rectangles, halos }
+        return { rectangles, halos, fonts }
     })
     assert.ok(labels.rectangles.length > 0, 'real placenames have backgrounds')
     assert.ok(
@@ -218,6 +225,11 @@ try {
         'placename backgrounds are rounded and translucent'
     )
     assert.equal(labels.halos, 0, 'placenames do not draw halos')
+    assert.ok(
+        labels.fonts.length > 0 &&
+            labels.fonts.every((font) => font.includes('Mountains of Christmas') && parseFloat(font) >= 25),
+        'Christmas placenames draw at the larger size'
+    )
     await page.getByLabel('Placenames', { exact: true }).uncheck()
     assert.equal(await page.evaluate(() => labelLayer.visible()), false)
     await page.getByLabel('Placenames', { exact: true }).check()
@@ -249,6 +261,8 @@ try {
                 families: selectors.map((selector) => getComputedStyle(document.querySelector(selector)).fontFamily),
                 faceCount: faces.length,
                 labelStyle: labelLayer.style({ rs: 1e10, r1: 1e10 }, map.getZoom()),
+                panelSize: parseFloat(getComputedStyle(document.getElementById('panel')).fontSize),
+                tooltipSize: parseFloat(getComputedStyle(document.getElementById('gridviz-tooltip')).fontSize),
                 legendSize: parseFloat(getComputedStyle(rows).fontSize),
                 legendWidth: rows.clientWidth,
                 legendScrollWidth: rows.scrollWidth,
@@ -261,6 +275,15 @@ try {
             `${font} applies to the whole page`
         )
         assert.ok(result.labelStyle.includes(font), `${font} applies to map labels`)
+        if (font === 'Mountains of Christmas') {
+            assert.ok(result.panelSize >= 20 && result.tooltipSize >= 20 && result.legendSize >= 22)
+            assert.ok(parseFloat(result.labelStyle) >= 3.75, 'Christmas placenames are larger')
+        } else {
+            assert.equal(result.panelSize, 16, `${font} keeps its panel size`)
+            assert.equal(result.tooltipSize, 16, `${font} keeps its tooltip size`)
+            assert.equal(result.legendSize, 18, `${font} keeps its legend size`)
+            assert.equal(parseFloat(result.labelStyle), 3, `${font} keeps its placename size`)
+        }
         assert.ok(result.legendSize >= 18, `${font} legend text is legible`)
         assert.ok(result.legendScrollWidth <= result.legendWidth, `${font} legend text fits horizontally`)
         widths.push(result.width)
@@ -369,16 +392,19 @@ try {
             font
         )
         await page.waitForFunction(
-            () => {
+            (family) => {
                 const element = document.getElementById('legend-items')
+                const panel = document.getElementById('panel')
+                const legend = document.getElementById('christmas-legend')
                 return (
                     element &&
-                    parseFloat(getComputedStyle(element).fontSize) >= 18 &&
+                    parseFloat(getComputedStyle(element).fontSize) >= (family === 'Mountains of Christmas' ? 22 : 18) &&
                     element.clientWidth > 0 &&
-                    element.scrollWidth <= element.clientWidth
+                    element.scrollWidth <= element.clientWidth &&
+                    panel.getBoundingClientRect().bottom <= legend.getBoundingClientRect().top
                 )
             },
-            null,
+            font,
             { timeout: 60000 }
         )
     }

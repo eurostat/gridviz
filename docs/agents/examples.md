@@ -7,4 +7,5 @@
 - The Christmas legend's original Imgur light sprite requires `referrerPolicy="no-referrer"`: Imgur rejects the localhost referrer.
 - The Christmas demo uses the atlas's GISCO elevation tiles and EPSG:3035 resolutions; the server's z13+ tiles return 404, so it caps at z12.
 - The Christmas legend reuses unchanged rows and preserves scroll and keyboard focus when categories change, because map redraws also update the legend.
+- The Christmas demo scales Mountains of Christmas separately in CSS and the canvas label layer's `exSize`; keep both in sync when changing its size.
 - The integrated browser screenshot does not capture Chrome's native select popup; temporarily setting the font select's `size` allows visual inspection of its option fonts.

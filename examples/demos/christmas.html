@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="christmas-font">
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -15,6 +15,11 @@
             :root {
                 color-scheme: light;
                 font-family: 'Mountains of Christmas', Georgia, serif;
+                --font-scale: 1;
+            }
+
+            :root.christmas-font {
+                --font-scale: 1.25;
             }
 
             * {
@@ -56,19 +61,20 @@
                 box-shadow: 0 4px 18px #18394a40;
                 color: #173c36;
                 font-family: inherit;
+                font-size: calc(16px * var(--font-scale));
                 line-height: 1.35;
             }
 
             #panel h1 {
                 margin: 0;
                 color: #0f6847;
-                font-size: 25px;
+                font-size: calc(25px * var(--font-scale));
                 line-height: 1.1;
             }
 
             #panel p {
                 margin: 6px 0 12px;
-                font-size: 16px;
+                font-size: inherit;
             }
 
             #panel fieldset {
@@ -80,13 +86,13 @@
             #panel legend {
                 margin-bottom: 4px;
                 color: #0f6847;
-                font-size: 16px;
+                font-size: inherit;
                 font-weight: bold;
             }
 
             #panel label {
                 margin-right: 10px;
-                font-size: 16px;
+                font-size: inherit;
             }
 
             #panel .option {
@@ -107,7 +113,7 @@
             #font-status {
                 display: block;
                 color: #a22;
-                font-size: 16px;
+                font-size: inherit;
             }
 
             .range-heading {
@@ -124,7 +130,7 @@
             .source {
                 margin-top: 12px;
                 color: #4b625b;
-                font-size: 16px;
+                font-size: inherit;
             }
 
             a {
@@ -146,13 +152,13 @@
                 background: #0f8a5f;
                 box-shadow: 0 2px 8px #18394a55;
                 color: white;
-                font-size: 18px;
+                font-size: calc(18px * var(--font-scale));
                 line-height: 1.35;
             }
 
             #legend-title {
                 flex-shrink: 0;
-                font-size: 19px;
+                font-size: calc(19px * var(--font-scale));
                 font-weight: bold;
             }
 
@@ -212,11 +218,11 @@
                 border-radius: 0 2px 2px 0 !important;
                 color: white !important;
                 display: inline-block !important;
-                font-size: 16px !important;
+                font-size: calc(16px * var(--font-scale)) !important;
                 font-weight: bold !important;
                 height: auto !important;
                 min-height: 32px;
-                line-height: 20px !important;
+                line-height: calc(20px * var(--font-scale)) !important;
                 padding: 5px 5px 5px 11px !important;
                 text-wrap: wrap !important;
                 overflow-wrap: anywhere;
@@ -227,6 +233,10 @@
             #gridviz-tooltip,
             .gridviz-zoom-button {
                 font-family: inherit !important;
+            }
+
+            .gridviz-zoom-button {
+                font-size: calc(22px * var(--font-scale)) !important;
             }
 
             #gridviz-tooltip::before {
@@ -262,7 +272,7 @@
                 }
 
                 #panel h1 {
-                    font-size: 21px;
+                    font-size: calc(21px * var(--font-scale));
                 }
 
                 body.has-christmas-legend #panel {
@@ -619,7 +629,7 @@
                     ...gridviz_eurostat.getEuronymeLabelLayer('EUR', 20, {
                         color: () => '#000',
                         fontFamily,
-                        exSize: 2,
+                        exSize: fontFamily === 'Mountains of Christmas' ? 2.5 : 2,
                     }),
                     haloWidth: () => 0,
                     backgroundColor: () => 'rgba(255, 255, 255, 0.85)',
@@ -667,6 +677,7 @@
                 const changed = fontFamily !== family
                 fontFamily = family
                 document.documentElement.style.fontFamily = `"${family}", Georgia, serif`
+                document.documentElement.classList.toggle('christmas-font', family === 'Mountains of Christmas')
                 if (changed) {
                     labelLayer = createLabelLayer()
                     map.layers[3] = labelLayer
