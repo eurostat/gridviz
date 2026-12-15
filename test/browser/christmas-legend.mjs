@@ -69,7 +69,46 @@ try {
     await page.getByLabel('Land cover', { exact: true }).check()
     await lights.waitFor({ state: 'visible' })
     assert.ok((await page.locator('#legend-items > div').count()) > 0, 'legend contains real land-cover categories')
-    console.log('Christmas legend decorations and controls passed')
+    await page.waitForFunction(() => labelLayer.loadingStatus === 'loaded' && labelLayer.labels.length > 0, null, {
+        timeout: 60000,
+    })
+    const labels = await page.evaluate(() => {
+        const ctx = map.geoCanvas.offscreenCtx
+        const originalRoundRect = ctx.roundRect
+        const originalStrokeText = ctx.strokeText
+        const rectangles = []
+        let halos = 0
+        ctx.roundRect = function (...args) {
+            rectangles.push({ args, color: this.fillStyle })
+            return originalRoundRect.apply(this, args)
+        }
+        ctx.strokeText = function (...args) {
+            halos++
+            return originalStrokeText.apply(this, args)
+        }
+        try {
+            labelLayer.draw(map.geoCanvas)
+        } finally {
+            ctx.roundRect = originalRoundRect
+            ctx.strokeText = originalStrokeText
+        }
+        return { rectangles, halos }
+    })
+    assert.ok(labels.rectangles.length > 0, 'real placenames have backgrounds')
+    assert.ok(
+        labels.rectangles.every(
+            ({ args, color }) => args[2] > 0 && args[3] > 0 && args[4] === 3 && color.includes('0.85')
+        ),
+        'placename backgrounds are rounded and translucent'
+    )
+    assert.equal(labels.halos, 0, 'placenames do not draw halos')
+    await page.getByLabel('Placenames', { exact: true }).uncheck()
+    assert.equal(await page.evaluate(() => labelLayer.visible()), false)
+    await page.getByLabel('Placenames', { exact: true }).check()
+    await page.getByLabel('Font', { exact: true }).selectOption('Inter')
+    assert.equal(await page.evaluate(() => labelLayer.visible()), true)
+    assert.equal(await page.evaluate(() => labelLayer.backgroundColor()), 'rgba(255, 255, 255, 0.85)')
+    console.log('Christmas legend and placename controls passed')
 } finally {
     if (browser) await browser.close()
     await new Promise((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())))

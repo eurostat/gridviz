@@ -389,6 +389,7 @@ const labelLayer = new gridviz.LabelLayer({
 | `dark`       | boolean                     | `false`                  | For a dark map: white text with a black halo, unless `color` and `haloColor` are given.     |
 | `haloColor`  | `function(label, z):string` | white, black with `dark` | The color of the halo around the text.                                                      |
 | `haloWidth`  | `function(label, z):number` | `2.5`                    | The width of the halo, in pixels.                                                           |
+| `backgroundColor` | `function(label, z):string` | none | Optional rounded background behind the text, with 3 pixels of padding. Return a falsy value to omit it. Set `haloWidth: () => 0` to remove the halo. |
 | `textAlign`  | string                      | `'start'`                | Where the text is drawn from the position of the label.                                     |
 | `offsetPix`  | [number, number]            | `[5, 5]`                 | The offset of the text from the position of the label, in pixels.                           |
 

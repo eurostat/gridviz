@@ -52,6 +52,11 @@ export class LabelLayer extends Layer {
          * @type {function(Label,number):number} */
         this.haloWidth = opts.haloWidth || (() => 2.5)
 
+        /** Optional background color for each label.
+         * @private
+         * @type {function(Label,number):string | undefined} */
+        this.backgroundColor = opts.backgroundColor
+
         /** The anchor where to draw the text, from label position. See HTML-canvas textAlign property.
          * "left" || "right" || "center" || "start" || "end"
          * @private
@@ -125,6 +130,24 @@ export class LabelLayer extends Layer {
             //position
             const xP = geoCanvas.geoToPixX(lb.x) + this.offsetPix[0]
             const yP = geoCanvas.geoToPixY(lb.y) - this.offsetPix[1]
+
+            if (this.backgroundColor) {
+                const background = this.backgroundColor(lb, z)
+                if (background) {
+                    const metrics = ctx.measureText(lb.name)
+                    const padding = 3
+                    ctx.fillStyle = background
+                    ctx.beginPath()
+                    ctx.roundRect(
+                        xP - metrics.actualBoundingBoxLeft - padding,
+                        yP - metrics.actualBoundingBoxAscent - padding,
+                        metrics.actualBoundingBoxLeft + metrics.actualBoundingBoxRight + 2 * padding,
+                        metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent + 2 * padding,
+                        3
+                    )
+                    ctx.fill()
+                }
+            }
 
             //label stroke, for the halo
             if (this.haloColor && this.haloWidth) {

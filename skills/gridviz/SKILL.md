@@ -113,7 +113,8 @@ currently on screen. For skewed data add `stretching` (`gridviz.logarithmicScale
     `new gridviz.BackgroundLayer(gridviz_eurostat.giscoBackgroundLayer('OSMPositronBackground', 18, 'EPSG3035'))`
     (see `examples/basics/background_gisco.html`).
 -   **Labels and boundaries**: `LabelLayer` (CSV of places, give each its `x`/`y` in `preprocess`),
-    `GeoJSONLayer` (GeoJSON must already be in the grid CRS).
+    `GeoJSONLayer` (GeoJSON must already be in the grid CRS). Set `LabelLayer.backgroundColor` to a
+    `(label, z) => color` function for rounded label backgrounds; set `haloWidth: () => 0` to remove halos.
 -   **Tooltip**: set `cellInfoHTML: (cell) => html` on the layer; the default lists raw column names,
     which is fine for exploring but not for a finished map. `'none'` disables it.
 -   **Legends**: `style.legends = [new gridviz.ColorLegend({...}), ...]`. Types: `ColorLegend`,

@@ -557,14 +557,15 @@
                 filterColor: () => '#c6e6ff55',
             })
             function createLabelLayer() {
-                return new gridviz.LabelLayer(
-                    gridviz_eurostat.getEuronymeLabelLayer('EUR', 20, {
+                return new gridviz.LabelLayer({
+                    ...gridviz_eurostat.getEuronymeLabelLayer('EUR', 20, {
                         color: () => '#000',
                         fontFamily,
-                        haloColor: () => 'white',
                         exSize: 2,
-                    })
-                )
+                    }),
+                    haloWidth: () => 0,
+                    backgroundColor: () => 'rgba(255, 255, 255, 0.85)',
+                })
             }
 
             let labelLayer = createLabelLayer()

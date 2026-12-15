@@ -64,3 +64,33 @@ test('a label with a style which changes gets its font, and a label without styl
         ['a', 'b', 'big', 'c']
     )
 })
+
+test('optional rounded backgrounds use text bounds and can replace the halo', () => {
+    const layer = new LabelLayer({
+        backgroundColor: (label) => (label.name === 'first' ? 'rgba(255,255,255,0.85)' : undefined),
+        haloWidth: () => 0,
+    })
+    layer.labels = [
+        { name: 'first', x: 10, y: 20 },
+        { name: 'second', x: 30, y: 20 },
+    ]
+    const { geoCanvas, drawn } = makeCanvas()
+    const ctx = geoCanvas.offscreenCtx
+    ctx.measureText = () => ({
+        actualBoundingBoxLeft: 2,
+        actualBoundingBoxRight: 20,
+        actualBoundingBoxAscent: 8,
+        actualBoundingBoxDescent: 2,
+    })
+    ctx.beginPath = () => drawn.push('begin')
+    ctx.roundRect = (...args) => drawn.push(args)
+    ctx.fill = () => drawn.push('background ' + ctx.fillStyle)
+    layer.draw(geoCanvas)
+    assert.deepEqual(drawn, [
+        'begin',
+        [10, 4, 28, 16, 3],
+        'background rgba(255,255,255,0.85)',
+        'fill first',
+        'fill second',
+    ])
+})
