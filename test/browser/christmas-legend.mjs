@@ -29,14 +29,18 @@ try {
         waitUntil: 'load',
         timeout: 60000,
     })
+    await page.waitForFunction(() => document.documentElement.style.fontFamily.includes('Mountains of Christmas'))
     await page.waitForFunction(() => document.querySelectorAll('#legend-items > div').length > 0, null, {
         timeout: 60000,
     })
     const legend = page.locator('#christmas-legend')
     const lights = page.locator('#legend-lights')
     await lights.waitFor({ state: 'visible' })
-    const decoration = await lights.locator('img').evaluate(async (image) => {
-        await image.decode()
+    await page.waitForFunction(() => {
+        const image = document.querySelector('#legend-lights img')
+        return image?.complete && image.naturalWidth > 0 && image.getAnimations().length > 0
+    })
+    const decoration = await lights.locator('img').evaluate((image) => {
         const animation = image.getAnimations()[0]
         animation.pause()
         animation.currentTime = 0
@@ -105,10 +109,116 @@ try {
     await page.getByLabel('Placenames', { exact: true }).uncheck()
     assert.equal(await page.evaluate(() => labelLayer.visible()), false)
     await page.getByLabel('Placenames', { exact: true }).check()
-    await page.getByLabel('Font', { exact: true }).selectOption('Inter')
+    const fontSelect = page.getByLabel('Font', { exact: true })
+    const fonts = await fontSelect.locator('option').allTextContents()
+    const widths = []
+    for (const font of fonts) {
+        await fontSelect.selectOption({ label: font })
+        await page.waitForFunction(
+            (family) => document.documentElement.style.fontFamily.split(',')[0].replace(/["']/g, '') === family,
+            font
+        )
+        const result = await page.evaluate((family) => {
+            const selectors = [
+                '#panel h1',
+                '#font',
+                '#christmas-legend',
+                '#legend-title',
+                '#gridviz-tooltip',
+                '.gridviz-zoom-button',
+            ]
+            const faces = [...document.fonts].filter(
+                (face) => face.family.replace(/["']/g, '') === family && face.status === 'loaded'
+            )
+            const ctx = document.createElement('canvas').getContext('2d')
+            ctx.font = `20px "${family}"`
+            return {
+                families: selectors.map((selector) => getComputedStyle(document.querySelector(selector)).fontFamily),
+                faceCount: faces.length,
+                labelStyle: labelLayer.style({ rs: 1e10, r1: 1e10 }, map.getZoom()),
+                width: ctx.measureText('Gridviz Christmas').width,
+            }
+        }, font)
+        assert.ok(result.faceCount > 0, `${font} loaded`)
+        assert.ok(
+            result.families.every((family) => family.includes(font)),
+            `${font} applies to the whole page`
+        )
+        assert.ok(result.labelStyle.includes(font), `${font} applies to map labels`)
+        widths.push(result.width)
+    }
+    assert.ok(new Set(widths).size > 1, 'font choices produce different canvas text')
+
+    await fontSelect.selectOption('Inter')
+    await page.waitForFunction(
+        () => document.documentElement.style.fontFamily.split(',')[0].replace(/["']/g, '') === 'Inter'
+    )
     assert.equal(await page.evaluate(() => labelLayer.visible()), true)
     assert.equal(await page.evaluate(() => labelLayer.backgroundColor()), 'rgba(255, 255, 255, 0.85)')
-    console.log('Christmas legend and placename controls passed')
+    await page.waitForFunction(() => labelLayer.loadingStatus === 'loaded' && labelLayer.labels.length > 0, null, {
+        timeout: 60000,
+    })
+    const drawnFonts = await page.evaluate(() => {
+        const ctx = map.geoCanvas.offscreenCtx
+        const fillText = ctx.fillText
+        const fonts = []
+        ctx.fillText = function (...args) {
+            fonts.push(this.font)
+            return fillText.apply(this, args)
+        }
+        try {
+            labelLayer.draw(map.geoCanvas)
+        } finally {
+            ctx.fillText = fillText
+        }
+        return fonts
+    })
+    assert.ok(
+        drawnFonts.length > 0 && drawnFonts.every((font) => font.includes('Inter')),
+        'map draws the selected font'
+    )
+
+    await page.evaluate(() => {
+        const load = document.fonts.load.bind(document.fonts)
+        window.restoreFontLoad = () => (document.fonts.load = load)
+        document.fonts.load = (font, text) => {
+            if (!font.includes('"Lato"')) return load(font, text)
+            return new Promise((resolve, reject) => {
+                window.releaseFont = () => load(font, text).then(resolve, reject)
+            })
+        }
+    })
+    await fontSelect.selectOption('Lato')
+    await page.getByLabel('Background map', { exact: true }).uncheck()
+    await page.evaluate(() => window.releaseFont())
+    await page.waitForFunction(() => document.documentElement.style.fontFamily.includes('Lato'))
+    assert.equal(await fontSelect.inputValue(), 'Lato', 'other controls do not cancel a pending font')
+    await page.getByLabel('Background map', { exact: true }).check()
+    await fontSelect.selectOption('Inter')
+    await page.waitForFunction(() => document.documentElement.style.fontFamily.includes('Inter'))
+    await fontSelect.selectOption('Lato')
+    await fontSelect.selectOption('Inter')
+    await page.evaluate(() => window.releaseFont())
+    assert.equal(await fontSelect.inputValue(), 'Inter', 'a delayed font cannot replace the latest selection')
+    assert.ok(
+        (await page.locator('#panel h1').evaluate((element) => getComputedStyle(element).fontFamily)).includes('Inter')
+    )
+    await page.evaluate(() => window.restoreFontLoad())
+
+    await page.evaluate(() => {
+        const load = document.fonts.load.bind(document.fonts)
+        window.restoreFontLoad = () => (document.fonts.load = load)
+        document.fonts.load = (font, text) =>
+            font.includes('"Lato"') ? Promise.reject(new Error('Simulated font download failure')) : load(font, text)
+    })
+    await fontSelect.selectOption('Lato')
+    await page.waitForFunction(() => document.querySelector('#font-status').textContent.includes('Could not load Lato'))
+    assert.equal(await fontSelect.inputValue(), 'Inter', 'failed selection returns to the previous font')
+    assert.ok(
+        (await page.locator('#panel h1').evaluate((element) => getComputedStyle(element).fontFamily)).includes('Inter')
+    )
+    await page.evaluate(() => window.restoreFontLoad())
+    console.log('Christmas legend, placenames and fonts passed')
 } finally {
     if (browser) await browser.close()
     await new Promise((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())))

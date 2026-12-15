@@ -8,7 +8,7 @@
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
         <link
             id="fontStylesheet"
-            href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:ital@0;1&display=swap"
+            href="https://fonts.googleapis.com/css2?family=Alegreya&family=Inter&family=Laila&family=Lato&family=Merriweather&family=Mountains+of+Christmas&family=PT+Serif&family=Roboto+Slab&family=Rubik&family=Source+Sans+Pro&family=Source+Serif+Pro&family=Special+Elite&display=swap"
             rel="stylesheet"
         />
         <style>
@@ -104,6 +104,12 @@
                 font: inherit;
             }
 
+            #font-status {
+                display: block;
+                color: #a22;
+                font-size: 13px;
+            }
+
             .range-heading {
                 display: flex;
                 justify-content: space-between;
@@ -137,7 +143,8 @@
                 background: #0f8a5f;
                 box-shadow: 0 2px 8px #18394a55;
                 color: white;
-                font: 13px/1.35 Arial, sans-serif;
+                font-size: 13px;
+                line-height: 1.35;
             }
 
             #legend-title {
@@ -200,6 +207,11 @@
                 padding: 0 5px 0 11px !important;
                 transform: translate(-7px, 35px) rotate(15deg) !important;
                 overflow: visible !important;
+            }
+
+            #gridviz-tooltip,
+            .gridviz-zoom-button {
+                font-family: inherit !important;
             }
 
             #gridviz-tooltip::before {
@@ -334,6 +346,7 @@
                     <option>Rubik</option>
                     <option>Special Elite</option>
                 </select>
+                <span id="font-status" role="status"></span>
             </fieldset>
 
             <div class="source">
@@ -461,6 +474,7 @@
 
             const fontSelect = document.getElementById('font')
             let fontFamily = fontSelect.value
+            let fontRequest = 0
             const sizeScale = d3.scalePow().exponent(0.3)
             // Rasterize each emoji once; drawing text for every population cell is costly.
             const populationEmojiImages = new Map()
@@ -590,6 +604,31 @@
                 map.redraw()
             }
 
+            async function applyFont(family) {
+                const request = ++fontRequest
+                const status = document.getElementById('font-status')
+                status.textContent = ''
+                try {
+                    const faces = await document.fonts.load(`16px "${family}"`, 'Gridviz Łódź Genève')
+                    if (faces.length === 0) throw new Error(`Font not available: ${family}`)
+                } catch (error) {
+                    if (request !== fontRequest) return
+                    fontSelect.value = fontFamily
+                    status.textContent = `Could not load ${family}. Please try again.`
+                    console.error('Failed to load font:', error)
+                    return
+                }
+                if (request !== fontRequest) return
+                const changed = fontFamily !== family
+                fontFamily = family
+                document.documentElement.style.fontFamily = `"${family}", Georgia, serif`
+                if (changed) {
+                    labelLayer = createLabelLayer()
+                    map.layers[3] = labelLayer
+                }
+                updateMap()
+            }
+
             document.getElementById('panel').addEventListener('input', (event) => {
                 if (event.target.id === 'pixels') {
                     document.getElementById('pixelsValue').textContent = event.target.value
@@ -600,19 +639,15 @@
                     sizeScale.exponent(value)
                 }
                 if (event.target.id === 'font') {
-                    fontFamily = event.target.value
-                    document.getElementById('fontStylesheet').href =
-                        'https://fonts.googleapis.com/css2?family=' +
-                        fontFamily.split(' ').join('+') +
-                        ':ital@0;1&display=swap'
-                    labelLayer = createLabelLayer()
-                    map.layers[3] = labelLayer
+                    applyFont(event.target.value)
+                    return
                 }
                 updateMap()
             })
             document.getElementById('panel').addEventListener('change', updateMap)
 
             updateMap()
+            applyFont(fontFamily)
 
             const snow = document.getElementById('snow')
             const context = snow.getContext('2d')
